@@ -1,95 +1,105 @@
-import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { getProduct } from "../api/products";
-import type { Product } from "../schemas/product";
 
-type RequestStatus = "loading" | "success" | "error";
+import { useEffect } from "react";
+import { Link, useParams } from "react-router-dom";
+
+import { fetchProductById } from "../store/productsSlice";
+import {
+  useAppDispatch,
+  useAppSelector,
+} from "../store/hooks";
 
 function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
 
-  const [product, setProduct] = useState<Product | null>(null);
-  const [status, setStatus] = useState<RequestStatus>("loading");
-  const [error, setError] = useState("");
+  const dispatch = useAppDispatch();
 
-  useEffect(() => {
-    let cancelled = false;
+  const {
+    selectedProduct: product,
+    detailLoading,
+    detailError,
+  } = useAppSelector((state) => state.products);
 
-    async function loadProduct() {
-      const productId = Number(id);
+  // Validate the product ID directly instead of using setState in useEffect.
+  const productId = Number(id);
 
-      if (!id || !Number.isInteger(productId) || productId <= 0) {
-        setError("Invalid product ID.");
-        setStatus("error");
-        return;
-      }
+  const validationError =
+    !id || !Number.isInteger(productId) || productId <= 0
+      ? "Invalid product ID."
+      : null;
 
-      setStatus("loading");
-      setError("");
-      setProduct(null);
+  // Fetch product details through Redux.
+ useEffect(() => {
+  if (validationError) {
+    return;
+  }
 
-      try {
-        const data = await getProduct(productId);
+  const request = dispatch(fetchProductById(productId));
 
-        if (!cancelled) {
-          setProduct(data);
-          setStatus("success");
-        }
-      } catch (error: unknown) {
-        if (!cancelled) {
-          const message =
-            error instanceof Error ? error.message : "Unable to load product.";
+  return () => {
+    request.abort();
+  };
+}, [dispatch, productId, validationError]);
 
-          setError(message);
-          setStatus("error");
-        }
-      }
+  // Invalid product ID
+  if (validationError) {
+    return (
+      <div className="state-message error-message">
+        <p>{validationError}</p>
+        <Link to="/products" className="back-link">
+          Back to Products
+        </Link>
+      </div>
+    );
+  }
+
+  // Loading state
+  if (detailLoading || !product) {
+    if (!detailLoading && detailError) {
+      return (
+        <div className="state-message error-message">
+          <p>{detailError}</p>
+          <Link to="/products" className="back-link">
+            Back to Products
+          </Link>
+        </div>
+      );
     }
 
-    void loadProduct();
+    if (!detailLoading && !product && !detailError) {
+      return (
+        <div className="state-message">
+          <p>Loading product details...</p>
+        </div>
+      );
+    }
 
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
-
-  if (status === "loading") {
     return (
-      <main className="state-message">
+      <div className="state-message">
         <p>Loading product details...</p>
-      </main>
+      </div>
     );
   }
 
-  if (status === "error") {
+  // API error state
+  if (detailError) {
     return (
-      <main className="state-message">
-        <p className="error-message">{error}</p>
+      <div className="state-message error-message">
+        <p>{detailError}</p>
         <Link to="/products" className="back-link">
           Back to Products
         </Link>
-      </main>
+      </div>
     );
   }
 
-  if (!product) {
-    return (
-      <main className="state-message">
-        <p>Product not found.</p>
-        <Link to="/products" className="back-link">
-          Back to Products
-        </Link>
-      </main>
-    );
-  }
-
+  // Product details
   return (
-    <main className="product-detail-page">
+    <div className="product-detail-page">
       <Link to="/products" className="back-link">
-        ← Back to Products
+        &larr; Back to Products
       </Link>
 
-      <section className="product-detail-card">
+      <div className="product-detail-card">
         <div className="detail-image-container">
           <img
             src={product.image}
@@ -103,22 +113,27 @@ function ProductDetailPage() {
 
           <h1>{product.title}</h1>
 
-          <p className="detail-price">${product.price.toFixed(2)}</p>
+          <h2 className="detail-price">
+            ${product.price.toFixed(2)}
+          </h2>
 
-          <p className="detail-description">{product.description}</p>
+          <p className="detail-description">
+            {product.description}
+          </p>
 
           {product.rating && (
             <p className="product-rating">
-              ★ {product.rating.rate} / 5 ({product.rating.count} reviews)
+              Rating: {product.rating.rate} / 5
+              {" "}({product.rating.count} reviews)
             </p>
           )}
 
           <p className="detail-note">
-            Cart functionality will be implemented in a later phase.
+            Cart functionality will be added in Phase 6.
           </p>
         </div>
-      </section>
-    </main>
+      </div>
+    </div>
   );
 }
 

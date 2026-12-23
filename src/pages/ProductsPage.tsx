@@ -1,100 +1,58 @@
+
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import {
-  getCategories,
-  getProducts,
-  getProductsByCategory,
-} from "../api/products";
-import type { Product } from "../schemas/product";
 
-type RequestStatus = "idle" | "loading" | "success" | "error";
+import {
+  fetchProducts,
+  fetchCategories,
+  fetchProductsByCategory,
+} from "../store/productsSlice";
+
+import {
+  useAppDispatch,
+  useAppSelector,
+} from "../store/hooks";
+
+type SortOption = "default" | "low-high" | "high-low";
 
 function ProductsPage() {
   const { category } = useParams<{ category: string }>();
 
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
+  const dispatch = useAppDispatch();
 
-  const [productsStatus, setProductsStatus] = useState<RequestStatus>("idle");
+  // Read products and request states from Redux
+  const {
+    items: products,
+    categories,
+    productsLoading,
+    categoriesLoading,
+    productsError,
+    categoriesError,
+  } = useAppSelector((state) => state.products);
 
-  const [categoriesStatus, setCategoriesStatus] =
-    useState<RequestStatus>("idle");
-
-  const [productsError, setProductsError] = useState("");
-  const [categoriesError, setCategoriesError] = useState("");
-
+  // Local UI states
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState("default");
+  const [sort, setSort] = useState<SortOption>("default");
 
-  // Load products whenever selected category changes
+  // Fetch products whenever category changes
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadProducts() {
-      setProductsStatus("loading");
-      setProductsError("");
-
-      try {
-        const data = category
-          ? await getProductsByCategory(category)
-          : await getProducts();
-
-        if (!cancelled) {
-          setProducts(data);
-          setProductsStatus("success");
-        }
-      } catch (error: unknown) {
-        if (!cancelled) {
-          const message =
-            error instanceof Error ? error.message : "Something went wrong.";
-
-          setProductsError(message);
-          setProductsStatus("error");
-        }
-      }
-    }
-
-    void loadProducts();
+    const request = category
+      ? dispatch(fetchProductsByCategory(category))
+      : dispatch(fetchProducts());
 
     return () => {
-      cancelled = true;
+      request.abort();
     };
-  }, [category]);
+  }, [dispatch, category]);
 
-  // Load categories once
+  // Fetch categories
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadCategories() {
-      setCategoriesStatus("loading");
-      setCategoriesError("");
-
-      try {
-        const data = await getCategories();
-
-        if (!cancelled) {
-          setCategories(data);
-          setCategoriesStatus("success");
-        }
-      } catch (error: unknown) {
-        if (!cancelled) {
-          const message =
-            error instanceof Error
-              ? error.message
-              : "Unable to load categories.";
-
-          setCategoriesError(message);
-          setCategoriesStatus("error");
-        }
-      }
-    }
-
-    void loadCategories();
+    const request = dispatch(fetchCategories());
 
     return () => {
-      cancelled = true;
+      request.abort();
     };
-  }, []);
+  }, [dispatch]);
 
   // Search products by title
   const filteredProducts = products.filter((product) =>
@@ -132,9 +90,9 @@ function ProductsPage() {
             All Products
           </Link>
 
-          {categoriesStatus === "loading" && <span>Loading categories...</span>}
+          {categoriesLoading && <span>Loading categories...</span>}
 
-          {categoriesStatus === "error" && (
+          {categoriesError && (
             <p className="error-message">{categoriesError}</p>
           )}
 
@@ -142,7 +100,9 @@ function ProductsPage() {
             <Link
               key={item}
               to={`/products/category/${encodeURIComponent(item)}`}
-              className={`category-button ${category === item ? "active" : ""}`}
+              className={`category-button ${
+                category === item ? "active" : ""
+              }`}
             >
               {item}
             </Link>
@@ -161,7 +121,9 @@ function ProductsPage() {
 
         <select
           value={sort}
-          onChange={(event) => setSort(event.target.value)}
+          onChange={(event) =>
+            setSort(event.target.value as SortOption)
+          }
           aria-label="Sort products by price"
         >
           <option value="default">Default sorting</option>
@@ -170,57 +132,68 @@ function ProductsPage() {
         </select>
       </section>
 
-      {productsStatus === "loading" && (
+      {productsLoading && (
         <div className="state-message">
           <p>Loading products...</p>
         </div>
       )}
 
-      {productsStatus === "error" && (
+      {!productsLoading && productsError && (
         <div className="state-message">
           <p className="error-message">{productsError}</p>
         </div>
       )}
 
-      {productsStatus === "success" && sortedProducts.length === 0 && (
-        <div className="state-message">
-          <p>No products found.</p>
-        </div>
-      )}
+      {!productsLoading &&
+        !productsError &&
+        sortedProducts.length === 0 && (
+          <div className="state-message">
+            <p>No products found.</p>
+          </div>
+        )}
 
-      {productsStatus === "success" && sortedProducts.length > 0 && (
-        <section className="product-grid">
-          {sortedProducts.map((product) => (
-            <article className="product-card" key={product.id}>
-              <Link to={`/products/${product.id}`}>
-                <div className="product-image-container">
-                  <img
-                    src={product.image}
-                    alt={product.title}
-                    className="product-image"
-                  />
-                </div>
+      {!productsLoading &&
+        !productsError &&
+        sortedProducts.length > 0 && (
+          <section className="product-grid">
+            {sortedProducts.map((product) => (
+              <article className="product-card" key={product.id}>
+                <Link to={`/products/${product.id}`}>
+                  <div className="product-image-container">
+                    <img
+                      src={product.image}
+                      alt={product.title}
+                      className="product-image"
+                    />
+                  </div>
 
-                <div className="product-information">
-                  <p className="product-category">{product.category}</p>
-
-                  <h3>{product.title}</h3>
-
-                  <p className="product-price">${product.price.toFixed(2)}</p>
-
-                  {product.rating && (
-                    <p className="product-rating">
-                      ★ {product.rating.rate} ({product.rating.count} reviews)
+                  <div className="product-information">
+                    <p className="product-category">
+                      {product.category}
                     </p>
-                  )}
 
-                  <span className="view-product">View Details</span>
-                </div>
-              </Link>
-            </article>
-          ))}
-        </section>
-      )}
+                    <h3>{product.title}</h3>
+
+                    <p className="product-price">
+                      ${product.price.toFixed(2)}
+                    </p>
+
+                    {product.rating && (
+                      <p className="product-rating">
+                        ★ {product.rating.rate} (
+                        {product.rating.count} reviews)
+                      </p>
+                    )}
+
+                    <span className="view-product">
+                      View Details
+                    </span>
+                  </div>
+                </Link>
+              </article>
+            ))}
+          </section>
+        )}
     </main>
   );
 }

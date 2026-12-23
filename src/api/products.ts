@@ -1,3 +1,4 @@
+
 import {
   ProductSchema,
   ProductListSchema,
@@ -5,7 +6,33 @@ import {
   type Product,
 } from "../schemas/product";
 
-const BASE_URL = "https://fakestoreapi.com";
+const BASE_URL = "/api";
+
+// Convert external Fake Store image URLs into local proxy URLs
+function getProxiedImageUrl(imageUrl: string): string {
+  try {
+    const url = new URL(imageUrl);
+
+    if (
+      url.hostname === "fakestoreapi.com" &&
+      url.pathname.startsWith("/img/")
+    ) {
+      return `/product-images${url.pathname.slice(4)}${url.search}${url.hash}`;
+    }
+
+    return imageUrl;
+  } catch {
+    return imageUrl;
+  }
+}
+
+// Apply image proxy to a product
+function updateProductImage(product: Product): Product {
+  return {
+    ...product,
+    image: getProxiedImageUrl(product.image),
+  };
+}
 
 // Common API request function
 async function request(url: string): Promise<unknown> {
@@ -14,11 +41,15 @@ async function request(url: string): Promise<unknown> {
   try {
     response = await fetch(url);
   } catch {
-    throw new Error("Network error. Please check your internet connection.");
+    throw new Error(
+      "Network error. Please check your internet connection.",
+    );
   }
 
   if (!response.ok) {
-    throw new Error(`API request failed with status ${response.status}`);
+    throw new Error(
+      `API request failed with status ${response.status}`,
+    );
   }
 
   try {
@@ -41,7 +72,7 @@ export async function getProducts(): Promise<Product[]> {
     );
   }
 
-  return result.data;
+  return result.data.map(updateProductImage);
 }
 
 // Get a single product by ID
@@ -56,7 +87,7 @@ export async function getProduct(id: number): Promise<Product> {
     );
   }
 
-  return result.data;
+  return updateProductImage(result.data);
 }
 
 // Get all product categories
@@ -92,5 +123,5 @@ export async function getProductsByCategory(
     );
   }
 
-  return result.data;
+  return result.data.map(updateProductImage);
 }

@@ -1,11 +1,28 @@
+
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-// https://vite.dev/config/
 export default defineConfig({
-  devtools: {
-    // Remove this `apply` property to enable devtools for build as well
-    apply: "serve",
-  },
   plugins: [react()],
+
+  server: {
+    proxy: {
+      // Fake Store API requests
+      "/api": {
+        target: "https://fakestoreapi.com",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ""),
+        secure: true,
+      },
+
+      // Fake Store product images
+      "/product-images": {
+        target: "https://fakestoreapi.com",
+        changeOrigin: true,
+        rewrite: (path) =>
+          path.replace(/^\/product-images/, "/img"),
+        secure: true,
+      },
+    },
+  },
 });

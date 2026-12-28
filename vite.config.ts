@@ -1,4 +1,3 @@
-
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
@@ -19,8 +18,7 @@ export default defineConfig({
       "/product-images": {
         target: "https://fakestoreapi.com",
         changeOrigin: true,
-        rewrite: (path) =>
-          path.replace(/^\/product-images/, "/img"),
+        rewrite: (path) => path.replace(/^\/product-images/, "/img"),
         secure: true,
       },
     },

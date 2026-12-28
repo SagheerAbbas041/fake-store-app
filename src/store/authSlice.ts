@@ -1,16 +1,8 @@
-
-import {
-  createAsyncThunk,
-  createSlice,
-} from "@reduxjs/toolkit";
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 
 import type { PayloadAction } from "@reduxjs/toolkit";
 
-import {
-  loginUser,
-  getUsers,
-  getUserById,
-} from "../api/auth";
+import { loginUser, getUsers, getUserById } from "../api/auth";
 
 import type { LoginForm } from "../schemas/auth";
 import type { User } from "../schemas/user";
@@ -35,47 +27,44 @@ export const login = createAsyncThunk<
   { token: string; user: User },
   LoginForm,
   { rejectValue: string }
->(
-  "auth/login",
-  async (credentials, { rejectWithValue }) => {
-    try {
-      // 1. Login and receive token
-      const loginResponse = await loginUser(
-        credentials.username,
-        credentials.password
-      );
+>("auth/login", async (credentials, { rejectWithValue }) => {
+  try {
+    // 1. Login and receive token
+    const loginResponse = await loginUser(
+      credentials.username,
+      credentials.password,
+    );
 
-      // 2. Get users list
-      const users = await getUsers();
+    // 2. Get users list
+    const users = await getUsers();
 
-      // 3. Find the logged-in user by username
-      const matchedUser = users.find(
-        (user) => user.username === credentials.username
-      );
+    // 3. Find the logged-in user by username
+    const matchedUser = users.find(
+      (user) => user.username === credentials.username,
+    );
 
-      if (!matchedUser) {
-        return rejectWithValue(
-          "Login succeeded, but the user profile could not be found."
-        );
-      }
-
-      // 4. Fetch complete profile using user ID
-      const user = await getUserById(matchedUser.id);
-
-      // 5. Return token and user to Redux
-      return {
-        token: loginResponse.token,
-        user,
-      };
-    } catch (error) {
+    if (!matchedUser) {
       return rejectWithValue(
-        error instanceof Error
-          ? error.message
-          : "Login failed. Please try again."
+        "Login succeeded, but the user profile could not be found.",
       );
     }
+
+    // 4. Fetch complete profile using user ID
+    const user = await getUserById(matchedUser.id);
+
+    // 5. Return token and user to Redux
+    return {
+      token: loginResponse.token,
+      user,
+    };
+  } catch (error) {
+    return rejectWithValue(
+      error instanceof Error
+        ? error.message
+        : "Login failed. Please try again.",
+    );
   }
-);
+});
 
 // Authentication slice
 const authSlice = createSlice({
@@ -110,19 +99,18 @@ const authSlice = createSlice({
           action: PayloadAction<{
             token: string;
             user: User;
-          }>
+          }>,
         ) => {
           state.loading = false;
           state.token = action.payload.token;
           state.user = action.payload.user;
           state.error = null;
-        }
+        },
       )
 
       .addCase(login.rejected, (state, action) => {
         state.loading = false;
-        state.error =
-          action.payload ?? "Unable to login.";
+        state.error = action.payload ?? "Unable to login.";
       });
   },
 });

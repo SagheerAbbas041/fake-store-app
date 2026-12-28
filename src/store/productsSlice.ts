@@ -1,4 +1,3 @@
-
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 
 import {
@@ -39,9 +38,7 @@ const initialState: ProductsState = {
 };
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : "Something went wrong";
+  return error instanceof Error ? error.message : "Something went wrong";
 }
 
 // Fetch all products
@@ -187,4 +184,3 @@ const productsSlice = createSlice({
 export const { clearSelectedProduct } = productsSlice.actions;
 
 export default productsSlice.reducer;
-

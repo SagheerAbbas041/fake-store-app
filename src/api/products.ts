@@ -1,4 +1,3 @@
-
 import {
   ProductSchema,
   ProductListSchema,
@@ -41,15 +40,11 @@ async function request(url: string): Promise<unknown> {
   try {
     response = await fetch(url);
   } catch {
-    throw new Error(
-      "Network error. Please check your internet connection.",
-    );
+    throw new Error("Network error. Please check your internet connection.");
   }
 
   if (!response.ok) {
-    throw new Error(
-      `API request failed with status ${response.status}`,
-    );
+    throw new Error(`API request failed with status ${response.status}`);
   }
 
   try {

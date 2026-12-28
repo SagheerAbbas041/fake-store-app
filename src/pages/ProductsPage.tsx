@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
@@ -8,10 +7,7 @@ import {
   fetchProductsByCategory,
 } from "../store/productsSlice";
 
-import {
-  useAppDispatch,
-  useAppSelector,
-} from "../store/hooks";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
 
 type SortOption = "default" | "low-high" | "high-low";
 
@@ -100,9 +96,7 @@ function ProductsPage() {
             <Link
               key={item}
               to={`/products/category/${encodeURIComponent(item)}`}
-              className={`category-button ${
-                category === item ? "active" : ""
-              }`}
+              className={`category-button ${category === item ? "active" : ""}`}
             >
               {item}
             </Link>
@@ -121,9 +115,7 @@ function ProductsPage() {
 
         <select
           value={sort}
-          onChange={(event) =>
-            setSort(event.target.value as SortOption)
-          }
+          onChange={(event) => setSort(event.target.value as SortOption)}
           aria-label="Sort products by price"
         >
           <option value="default">Default sorting</option>
@@ -144,56 +136,45 @@ function ProductsPage() {
         </div>
       )}
 
-      {!productsLoading &&
-        !productsError &&
-        sortedProducts.length === 0 && (
-          <div className="state-message">
-            <p>No products found.</p>
-          </div>
-        )}
+      {!productsLoading && !productsError && sortedProducts.length === 0 && (
+        <div className="state-message">
+          <p>No products found.</p>
+        </div>
+      )}
 
-      {!productsLoading &&
-        !productsError &&
-        sortedProducts.length > 0 && (
-          <section className="product-grid">
-            {sortedProducts.map((product) => (
-              <article className="product-card" key={product.id}>
-                <Link to={`/products/${product.id}`}>
-                  <div className="product-image-container">
-                    <img
-                      src={product.image}
-                      alt={product.title}
-                      className="product-image"
-                    />
-                  </div>
+      {!productsLoading && !productsError && sortedProducts.length > 0 && (
+        <section className="product-grid">
+          {sortedProducts.map((product) => (
+            <article className="product-card" key={product.id}>
+              <Link to={`/products/${product.id}`}>
+                <div className="product-image-container">
+                  <img
+                    src={product.image}
+                    alt={product.title}
+                    className="product-image"
+                  />
+                </div>
 
-                  <div className="product-information">
-                    <p className="product-category">
-                      {product.category}
+                <div className="product-information">
+                  <p className="product-category">{product.category}</p>
+
+                  <h3>{product.title}</h3>
+
+                  <p className="product-price">${product.price.toFixed(2)}</p>
+
+                  {product.rating && (
+                    <p className="product-rating">
+                      ★ {product.rating.rate} ({product.rating.count} reviews)
                     </p>
+                  )}
 
-                    <h3>{product.title}</h3>
-
-                    <p className="product-price">
-                      ${product.price.toFixed(2)}
-                    </p>
-
-                    {product.rating && (
-                      <p className="product-rating">
-                        ★ {product.rating.rate} (
-                        {product.rating.count} reviews)
-                      </p>
-                    )}
-
-                    <span className="view-product">
-                      View Details
-                    </span>
-                  </div>
-                </Link>
-              </article>
-            ))}
-          </section>
-        )}
+                  <span className="view-product">View Details</span>
+                </div>
+              </Link>
+            </article>
+          ))}
+        </section>
+      )}
     </main>
   );
 }

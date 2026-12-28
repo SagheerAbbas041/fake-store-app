@@ -3,6 +3,7 @@ import {
   ProductListSchema,
   ProductCategoriesSchema,
   type Product,
+  type ProductForm,
 } from "../schemas/product";
 
 const BASE_URL = "/api";
@@ -34,11 +35,11 @@ function updateProductImage(product: Product): Product {
 }
 
 // Common API request function
-async function request(url: string): Promise<unknown> {
+async function request(url: string, options?: RequestInit): Promise<unknown> {
   let response: Response;
 
   try {
-    response = await fetch(url);
+    response = await fetch(url, options);
   } catch {
     throw new Error("Network error. Please check your internet connection.");
   }
@@ -119,4 +120,66 @@ export async function getProductsByCategory(
   }
 
   return result.data.map(updateProductImage);
+}
+
+// Create a new product
+export async function createProduct(product: ProductForm): Promise<Product> {
+  const data = await request(`${BASE_URL}/products`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(product),
+  });
+
+  const result = ProductSchema.safeParse(data);
+
+  if (!result.success) {
+    throw new Error(
+      "Created product validation failed. API data is not in the expected format.",
+    );
+  }
+
+  return updateProductImage(result.data);
+}
+
+// Update an existing product
+export async function updateProduct(
+  id: number,
+  product: ProductForm,
+): Promise<Product> {
+  const data = await request(`${BASE_URL}/products/${id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(product),
+  });
+
+  const result = ProductSchema.safeParse(data);
+
+  if (!result.success) {
+    throw new Error(
+      "Updated product validation failed. API data is not in the expected format.",
+    );
+  }
+
+  return updateProductImage(result.data);
+}
+
+// Delete an existing product
+export async function deleteProduct(id: number): Promise<number> {
+  const data = await request(`${BASE_URL}/products/${id}`, {
+    method: "DELETE",
+  });
+
+  const result = ProductSchema.safeParse(data);
+
+  if (!result.success) {
+    throw new Error(
+      "Deleted product validation failed. API data is not in the expected format.",
+    );
+  }
+
+  return result.data.id;
 }

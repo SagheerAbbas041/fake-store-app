@@ -7,6 +7,7 @@ import ProductDetailPage from "./pages/ProductDetailPage";
 import LoginPage from "./pages/LoginPage";
 import ProfilePage from "./pages/ProfilePage";
 import CartPage from "./pages/CartPage";
+import AdminProductsPage from "./pages/AdminProductsPage";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -55,6 +56,8 @@ function App() {
 
                 <NavLink to="/cart">Cart</NavLink>
 
+                <NavLink to="/admin/products">Admin Products</NavLink>
+
                 <button onClick={handleLogout}>Logout</button>
               </>
             )}
@@ -81,6 +84,8 @@ function App() {
           <Route path="/profile" element={<ProfilePage />} />
 
           <Route path="/cart" element={<CartPage />} />
+
+          <Route path="/admin/products" element={<AdminProductsPage />} />
         </Route>
 
         {/* Unknown routes */}

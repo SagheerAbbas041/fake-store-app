@@ -13,7 +13,10 @@ function ProductDetailPage() {
   const navigate = useNavigate();
 
   const {
-    selectedProduct: product,
+    items,
+    createdProducts,
+    updatedProducts,
+    selectedProduct,
     detailLoading,
     detailError,
   } = useAppSelector((state) => state.products);
@@ -35,9 +38,21 @@ function ProductDetailPage() {
       ? "Invalid product ID."
       : null;
 
-  // Fetch product details through Redux
+  // Find the latest product in Redux first
+  const cachedProduct =
+    items.find((item) => item.id === productId) ??
+    createdProducts.find((item) => item.id === productId) ??
+    updatedProducts.find((item) => item.id === productId) ??
+    null;
+
+  // Use cached product first, otherwise use the API result
+  const product =
+    cachedProduct ??
+    (selectedProduct?.id === productId ? selectedProduct : null);
+
+  // Fetch only when product is not available in Redux
   useEffect(() => {
-    if (validationError) {
+    if (validationError || cachedProduct) {
       return;
     }
 
@@ -46,7 +61,7 @@ function ProductDetailPage() {
     return () => {
       request.abort();
     };
-  }, [dispatch, productId, validationError]);
+  }, [dispatch, productId, validationError, cachedProduct]);
 
   // Add product to cart
   const handleAddToCart = () => {
@@ -75,9 +90,17 @@ function ProductDetailPage() {
     );
   }
 
-  // Loading state
-  if (detailLoading || !product) {
-    if (!detailLoading && detailError) {
+  // Loading and error states
+  if (!product) {
+    if (detailLoading) {
+      return (
+        <div className="state-message">
+          <p>Loading product details...</p>
+        </div>
+      );
+    }
+
+    if (detailError) {
       return (
         <div className="state-message error-message">
           <p>{detailError}</p>
@@ -92,19 +115,6 @@ function ProductDetailPage() {
     return (
       <div className="state-message">
         <p>Loading product details...</p>
-      </div>
-    );
-  }
-
-  // API error state
-  if (detailError) {
-    return (
-      <div className="state-message error-message">
-        <p>{detailError}</p>
-
-        <Link to="/products" className="back-link">
-          Back to Products
-        </Link>
       </div>
     );
   }
